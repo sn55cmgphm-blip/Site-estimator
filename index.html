@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Site Estimator — Groundworks Quoting Tool</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { margin: 0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+  window.storage = {
+    get: async (key) => {
+      const v = localStorage.getItem(key);
+      return v !== null ? { key, value: v, shared: false } : null;
+    },
+    set: async (key, value) => {
+      localStorage.setItem(key, value);
+      return { key, value, shared: false };
+    },
+    delete: async (key) => {
+      localStorage.removeItem(key);
+      return { key, deleted: true, shared: false };
+    },
+    list: async (prefix) => {
+      const keys = Object.keys(localStorage).filter((k) => !prefix || k.startsWith(prefix));
+      return { keys, prefix, shared: false };
+    },
+  };
+</script>
+
+<script type="text/babel" data-presets="react">
+const { useState, useMemo, useEffect } = React;
+
+const JOB_TYPES = [
+  { id: "foundation", label: "Foundation trench", bulkFactor: 1.25 },
+  { id: "drainage", label: "Drainage run", bulkFactor: 1.3 },
+  { id: "base", label: "Driveway / patio base", bulkFactor: 1.15 },
+  { id: "strip", label: "Strip & level", bulkFactor: 1.2 },
+];
+
+const GROUND_CONDITIONS = [
+  { id: "soft", label: "Soft / clay", mult: 1.0 },
+  { id: "made", label: "Made ground / rubble", mult: 1.25 },
+  { id: "rock", label: "Rock / hard dig", mult: 1.6 },
+];
+
+const currency = (n) =>
+  (n || 0).toLocaleString("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
+
+const DEFAULT_RATES = { labourRate: 220, plantRate: 180, muckAwayLoad: 140, aggTonnePrice: 28 };
+
+const newItem = (rates) => ({
+  id: Math.random().toString(36).slice(2),
+  jobType: "foundation",
+  ground: "soft",
+  length: 10,
+  width: 0.6,
+  depth: 1.0,
+  labourDays: 2,
+  plantDays: 2,
+  ...rates,
+});
+
+function computeItem(item) {
+  const job = JOB_TYPES.find((j) => j.id === item.jobType);
+  const groundInfo = GROUND_CONDITIONS.find((g) => g.id === item.ground);
+  const volume = Math.max(0, item.length * item.width * item.depth);
+  const loadsOut = volume / 6;
+  const aggTonnage = volume * job.bulkFactor * 1.6;
+
+  const labourCost = item.labourRate * item.labourDays * groundInfo.mult;
+  const plantCost = item.plantRate * item.plantDays * groundInfo.mult;
+  const muckAwayCost = loadsOut * item.muckAwayLoad;
+  const materialsCost = aggTonnage * item.aggTonnePrice;
+
+  return {
+    volume,
+    loadsOut,
+    aggTonnage,
+    labourCost,
+    plantCost,
+    muckAwayCost,
+    materialsCost,
+    lineTotal: labourCost + plantCost + muckAwayCost + materialsCost,
+    jobLabel: job.label,
+    groundLabel: groundInfo.label,
+  };
+}
+
+function Field({ label, unit, children }) {
+  return (
+    <label className="block mb-3">
+      <span className="flex items-baseline justify-between text-[10px] tracking-[0.13em] uppercase text-stone-400 font-semibold mb-1">
+        <span>{label}</span>
+        {unit && <span className="text-stone-500 normal-case tracking-normal">{unit}</span>}
+      </span>
+      {children}
+    </label>
+  );
+}
+
+const inputClass =
+  "w-full bg-stone-900 border border-stone-700 focus:border-orange-500 focus:outline-none rounded-sm px-3 py-2 text-stone-100 font-mono text-sm transition-colors";
+
+function GroundworksQuoteTool() {
+  const [rates, setRates] = useState(DEFAULT_RATES);
+  const [items, setItems] = useState([newItem(DEFAULT_RATES)]);
+  const [margin, setMargin] = useState(20);
+  const [company, setCompany] = useState("");
+  const [client, setClient] = useState("");
+  const [notes, setNotes] = useState("");
+
+  const [savedQuotes, setSavedQuotes] = useState([]);
+  const [loadingSaved, setLoadingSaved] = useState(true);
+  const [saveStatus, setSaveStatus] = useState("");
+  const [rateSaveStatus, setRateSaveStatus] = useState("");
+  const [copyStatus, setCopyStatus] = useState("");
+  const [showTextView, setShowTextView] = useState(false);
+
+  const quoteRef = `Q-${String(savedQuotes.length + 1).padStart(4, "0")}`;
+  const validUntil = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toLocaleDateString("en-GB");
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const result = await window.storage.get("quotes", false);
+        setSavedQuotes(result ? JSON.parse(result.value) : []);
+      } catch (e) {
+        setSavedQuotes([]);
+      } finally {
+        setLoadingSaved(false);
+      }
+      try {
+        const stored = await window.storage.get("default-rates", false);
+        if (stored) {
+          const r = JSON.parse(stored.value);
+          setRates(r);
+          setItems((prev) => prev.map((it) => ({ ...it, ...r })));
+        }
+      } catch (e) {
+        // no saved defaults yet — keep built-in starting rates
+      }
+    })();
+  }, []);
+
+  const lineResults = useMemo(() => items.map((it) => ({ item: it, calc: computeItem(it) })), [items]);
+
+  const totals = useMemo(() => {
+    const sum = (key) => lineResults.reduce((acc, r) => acc + r.calc[key], 0);
+    const subtotal = sum("labourCost") + sum("plantCost") + sum("muckAwayCost") + sum("materialsCost");
+    const marginAmount = subtotal * (margin / 100);
+    return {
+      lab
