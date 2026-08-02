@@ -68,7 +68,7 @@
   .docket-head span:first-child { font-weight: 900; text-transform: uppercase; font-size: 14px; }
   .docket-head span:last-child { font-family: monospace; font-size: 12px; }
   .docket-client { padding: 16px 20px; border-bottom: 1px dashed #d6d3d1; }
-  .docket-client input { background: transparent; border: none; padding: 4px 0; font-family: -apple-system, sans-serif; }
+  .docket-client input { background: transparent; border: none; padding: 4px 0; font-family: -apple-system, sans-serif; color: #1c1917; }
   .docket-client input:first-child { font-size: 17px; font-weight: 900; text-transform: uppercase; }
   .docket-client input:last-child { font-size: 13px; color: #78716c; }
   .docket-lines { padding: 16px 20px; border-bottom: 1px dashed #d6d3d1; font-family: monospace; font-size: 13px; }
@@ -409,9 +409,6 @@
       lines.push((idx + 1) + ". " + r.jobLabel + " (" + r.groundLabel + ") — " + currency(r.lineTotal));
     });
     lines.push("");
-    lines.push("Subtotal: " + currency(subtotal));
-    lines.push("Margin (" + margin + "%): " + currency(marginAmount));
-    lines.push("");
     lines.push("TOTAL: " + currency(total));
     lines.push("");
     if (notes) lines.push("Notes: " + notes);
@@ -457,8 +454,6 @@
       "<h1>Quote " + ref + "</h1>" +
       '<div class="muted">' + new Date().toLocaleDateString("en-GB") + (company ? " · " + company : "") + (client ? " · " + client : "") + '</div>' +
       '<div class="divider"></div>' + itemRows + '<div class="divider"></div>' +
-      '<div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>' + currency(subtotal) + '</span></div>' +
-      '<div style="display:flex;justify-content:space-between;"><span>Margin (' + margin + '%)</span><span>' + currency(marginAmount) + '</span></div>' +
       '<div class="total"><span>Total</span><span>' + currency(total) + '</span></div>' +
       (notes ? '<div class="valid">Notes: ' + notes + '</div>' : "") +
       '<div class="valid">Valid until ' + validUntil() + ". Use your browser's Print → Save as PDF from this page.</div>" +
