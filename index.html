@@ -4,158 +4,629 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Site Estimator — Groundworks Quoting Tool</title>
-<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-<script src="https://cdn.tailwindcss.com"></script>
 <style>
-  body { margin: 0; }
+  :root {
+    --bg: #0c0a09;
+    --panel: #1c1917;
+    --panel-border: #292524;
+    --stone-400: #a8a29e;
+    --stone-500: #78716c;
+    --stone-700: #44403c;
+    --orange: #f97316;
+    --orange-light: #fb923c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: #f5f5f4;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 32px 20px 60px; }
+  header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    border-bottom: 1px solid var(--panel-border); padding-bottom: 20px; margin-bottom: 32px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--orange); font-weight: 700; margin-bottom: 8px; }
+  h1 { font-size: 34px; text-transform: uppercase; font-weight: 900; margin: 0; letter-spacing: -0.02em; line-height: 1.05; }
+  .quote-count { color: var(--stone-500); font-size: 13px; font-family: monospace; }
+  .grid { display: grid; grid-template-columns: 3fr 2fr; gap: 32px; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  section { margin-bottom: 28px; }
+  .section-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--panel-border); padding-bottom: 8px; margin-bottom: 16px; }
+  .section-head h2 { font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--stone-400); font-weight: 700; margin: 0; }
+  .link-btn { background: none; border: none; color: var(--orange-light); font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; cursor: pointer; }
+  .link-btn:hover { color: var(--orange); }
+  .item { background: rgba(41,37,36,0.5); border: 1px solid var(--panel-border); border-radius: 4px; padding: 16px; margin-bottom: 16px; }
+  .item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .item-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--stone-400); }
+  .item-total { font-family: monospace; color: var(--orange-light); margin-right: 12px; }
+  .remove-btn { background: none; border: none; color: var(--stone-500); font-size: 11px; text-transform: uppercase; cursor: pointer; }
+  .remove-btn:hover { color: var(--orange-light); }
+  .row2, .row3, .rates-grid { display: grid; gap: 12px; margin-bottom: 10px; }
+  .row2 { grid-template-columns: 1fr 1fr; }
+  .row3 { grid-template-columns: 1fr 1fr 1fr; }
+  .rates-grid { grid-template-columns: 1fr 1fr; margin-top: 10px; }
+  label.field { display: block; }
+  .field-label { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--stone-400); font-weight: 600; margin-bottom: 4px; }
+  .field-label .unit { color: var(--stone-500); text-transform: none; letter-spacing: 0; }
+  input, select, textarea {
+    width: 100%; background: #1c1917; border: 1px solid var(--stone-700); color: #f5f5f4;
+    border-radius: 3px; padding: 7px 10px; font-family: monospace; font-size: 13px;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--orange); }
+  .item-info { font-size: 12px; color: var(--stone-500); font-family: monospace; margin-bottom: 8px; }
+  details summary { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--stone-500); cursor: pointer; }
+  details summary:hover { color: var(--stone-400); }
+  .margin-row { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+  .margin-row input[type=range] { flex: 1; accent-color: var(--orange); }
+  .margin-display { font-family: monospace; color: var(--orange-light); width: 48px; text-align: right; }
+  textarea.notes { height: 70px; resize: none; }
+
+  .docket { position: sticky; top: 20px; background: #f5f5f4; color: #1c1917; border-radius: 4px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+  .docket-head { background: var(--orange); color: #1c1917; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; }
+  .docket-head span:first-child { font-weight: 900; text-transform: uppercase; font-size: 14px; }
+  .docket-head span:last-child { font-family: monospace; font-size: 12px; }
+  .docket-client { padding: 16px 20px; border-bottom: 1px dashed #d6d3d1; }
+  .docket-client input { background: transparent; border: none; padding: 4px 0; font-family: -apple-system, sans-serif; }
+  .docket-client input:first-child { font-size: 17px; font-weight: 900; text-transform: uppercase; }
+  .docket-client input:last-child { font-size: 13px; color: #78716c; }
+  .docket-lines { padding: 16px 20px; border-bottom: 1px dashed #d6d3d1; font-family: monospace; font-size: 13px; }
+  .docket-line { display: flex; justify-content: space-between; font-weight: 600; }
+  .docket-line-sub { font-size: 11px; color: #78716c; margin-bottom: 6px; }
+  .docket-subtotal { display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid #d6d3d1; color: #57534e; margin-top: 6px; }
+  .docket-margin { display: flex; justify-content: space-between; color: #57534e; }
+  .docket-total { background: #1c1917; color: #f5f5f4; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
+  .docket-total span:first-child { font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: #a8a29e; font-weight: 700; }
+  .docket-total span:last-child { font-size: 26px; font-weight: 900; color: var(--orange-light); font-family: monospace; }
+  .docket-valid { background: #1c1917; color: #78716c; font-size: 11px; font-family: monospace; padding: 6px 20px 12px; }
+  .docket-btn { display: block; width: 100%; text-align: center; padding: 12px; border: none; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.12em; cursor: pointer; text-decoration: none; border-top: 1px solid #d6d3d1; }
+  .docket-btn.primary { background: var(--orange); color: #1c1917; border-top: none; }
+  .docket-btn.secondary { background: #e7e5e4; color: #1c1917; }
+  .docket-btn.tertiary { background: #f5f5f4; color: #44403c; }
+  .docket-btn.plain { background: #f5f5f4; color: #78716c; font-weight: 400; padding: 8px; }
+  .text-view { background: #e7e5e4; padding: 14px 20px; border-top: 1px solid #d6d3d1; }
+  .text-view p { font-size: 11px; color: #57534e; margin: 0 0 8px; }
+  .text-view textarea { height: 140px; font-size: 11px; background: #fff; color: #1c1917; border: 1px solid #a8a29e; }
+  .disclaimer { color: var(--stone-500); font-size: 12px; margin-top: 14px; line-height: 1.5; }
+  .saved-item { display: flex; justify-content: space-between; align-items: center; background: rgba(28,25,23,0.6); border: 1px solid var(--panel-border); border-radius: 3px; padding: 10px 14px; margin-bottom: 8px; }
+  .saved-item button.load { background: none; border: none; color: #f5f5f4; text-align: left; cursor: pointer; flex: 1; padding: 0; font-family: inherit; }
+  .saved-item .meta { font-size: 11px; color: var(--stone-500); font-family: monospace; margin-top: 2px; }
+  .saved-item .name { font-size: 13px; font-weight: 600; }
+  .saved-item .del { background: none; border: none; color: var(--stone-500); font-size: 11px; text-transform: uppercase; cursor: pointer; }
+  .saved-item .del:hover { color: var(--orange-light); }
+  .muted-note { color: var(--stone-500); font-size: 13px; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<div id="root"></div>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Site Estimator</div>
+      <h1>Dig it, price it,<br />send it.</h1>
+    </div>
+    <div class="quote-count" id="quote-count">0 quotes on file</div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <section>
+        <div class="section-head">
+          <h2>01 — Job items</h2>
+          <button class="link-btn" id="add-item-btn">+ Add item</button>
+        </div>
+        <div id="items-container"></div>
+        <button class="link-btn" id="save-defaults-btn" style="margin-top:6px;">Set item 1's rates as my default →</button>
+      </section>
+
+      <section>
+        <div class="section-head"><h2>02 — Margin &amp; notes</h2></div>
+        <div class="margin-row">
+          <input type="range" id="margin-range" min="0" max="50" value="20" />
+          <span class="margin-display" id="margin-display">20%</span>
+        </div>
+        <label class="field">
+          <span class="field-label">Scope notes (optional)</span>
+          <textarea class="notes" id="notes" placeholder="e.g. Excludes tarmac surfacing, price subject to site access confirmed on visit"></textarea>
+        </label>
+      </section>
+    </div>
+
+    <div>
+      <div class="docket" id="docket">
+        <div class="docket-head">
+          <span id="quote-ref">Quote Q-0001</span>
+          <span id="quote-date"></span>
+        </div>
+        <div class="docket-client">
+          <input id="company" placeholder="Your company name" />
+          <input id="client" placeholder="Client / site address" />
+        </div>
+        <div class="docket-lines" id="docket-lines"></div>
+        <div class="docket-total">
+          <span>Total quote</span>
+          <span id="total-amount">£0</span>
+        </div>
+        <div class="docket-valid" id="valid-until"></div>
+
+        <button class="docket-btn primary" id="save-quote-btn">Save this quote</button>
+        <a class="docket-btn secondary" id="download-link" download>Download printable quote</a>
+        <a class="docket-btn tertiary" id="email-link" target="_blank" rel="noopener">Email this quote</a>
+        <a class="docket-btn tertiary" id="whatsapp-link" target="_blank" rel="noopener">Send via WhatsApp</a>
+        <button class="docket-btn plain" id="copy-btn">or copy as plain text</button>
+
+        <div class="text-view" id="text-view" hidden>
+          <p>Tap inside, select all, then copy — clipboard access was blocked:</p>
+          <textarea readonly id="text-view-area"></textarea>
+          <button class="link-btn" id="close-text-view" style="margin-top:8px;color:#57534e;">Close</button>
+        </div>
+      </div>
+
+      <p class="disclaimer">
+        Rates and rough formulas only — this is a starting model, not a certified estimate.
+        Test it against 3-5 real jobs you've already quoted and tune the multipliers until it
+        tracks your actual numbers.
+      </p>
+
+      <section>
+        <div class="section-head">
+          <h2>Saved quotes</h2>
+          <a class="link-btn" id="export-csv-link" download="quotes.csv" style="display:none;">Export CSV</a>
+        </div>
+        <div id="saved-list"><p class="muted-note">Nothing saved yet — save a quote above and it'll show up here.</p></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<template id="item-template">
+  <div class="item">
+    <div class="item-head">
+      <span class="item-label"></span>
+      <span>
+        <span class="item-total"></span>
+        <button class="remove-btn">Remove</button>
+      </span>
+    </div>
+    <div class="row2">
+      <label class="field">
+        <span class="field-label">Job type</span>
+        <select class="job-type">
+          <option value="foundation">Foundation trench</option>
+          <option value="drainage">Drainage run</option>
+          <option value="base">Driveway / patio base</option>
+          <option value="strip">Strip &amp; level</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">Ground conditions</span>
+        <select class="ground">
+          <option value="soft">Soft / clay</option>
+          <option value="made">Made ground / rubble</option>
+          <option value="rock">Rock / hard dig</option>
+        </select>
+      </label>
+    </div>
+    <div class="row3">
+      <label class="field">
+        <span class="field-label">Length <span class="unit">m</span></span>
+        <input type="number" step="0.1" class="length" value="10" />
+      </label>
+      <label class="field">
+        <span class="field-label">Width <span class="unit">m</span></span>
+        <input type="number" step="0.1" class="width" value="0.6" />
+      </label>
+      <label class="field">
+        <span class="field-label">Depth <span class="unit">m</span></span>
+        <input type="number" step="0.1" class="depth" value="1.0" />
+      </label>
+    </div>
+    <div class="item-info"></div>
+    <details>
+      <summary>Rates for this item</summary>
+      <div class="rates-grid">
+        <label class="field">
+          <span class="field-label">Labour rate <span class="unit">£/day</span></span>
+          <input type="number" class="labourRate" value="220" />
+        </label>
+        <label class="field">
+          <span class="field-label">Labour days</span>
+          <input type="number" step="0.5" class="labourDays" value="2" />
+        </label>
+        <label class="field">
+          <span class="field-label">Plant hire <span class="unit">£/day</span></span>
+          <input type="number" class="plantRate" value="180" />
+        </label>
+        <label class="field">
+          <span class="field-label">Plant days</span>
+          <input type="number" step="0.5" class="plantDays" value="2" />
+        </label>
+        <label class="field">
+          <span class="field-label">Muck-away <span class="unit">£/load</span></span>
+          <input type="number" class="muckAwayLoad" value="140" />
+        </label>
+        <label class="field">
+          <span class="field-label">Aggregate <span class="unit">£/tonne</span></span>
+          <input type="number" class="aggTonnePrice" value="28" />
+        </label>
+      </div>
+    </details>
+  </div>
+</template>
 
 <script>
-  window.storage = {
-    get: async (key) => {
-      const v = localStorage.getItem(key);
-      return v !== null ? { key, value: v, shared: false } : null;
-    },
-    set: async (key, value) => {
-      localStorage.setItem(key, value);
-      return { key, value, shared: false };
-    },
-    delete: async (key) => {
-      localStorage.removeItem(key);
-      return { key, deleted: true, shared: false };
-    },
-    list: async (prefix) => {
-      const keys = Object.keys(localStorage).filter((k) => !prefix || k.startsWith(prefix));
-      return { keys, prefix, shared: false };
-    },
-  };
-</script>
+(function () {
+  "use strict";
 
-<script type="text/babel" data-presets="react">
-const { useState, useMemo, useEffect } = React;
+  var JOB_LABELS = { foundation: "Foundation trench", drainage: "Drainage run", base: "Driveway / patio base", strip: "Strip & level" };
+  var JOB_BULK = { foundation: 1.25, drainage: 1.3, base: 1.15, strip: 1.2 };
+  var GROUND_LABELS = { soft: "Soft / clay", made: "Made ground / rubble", rock: "Rock / hard dig" };
+  var GROUND_MULT = { soft: 1.0, made: 1.25, rock: 1.6 };
 
-const JOB_TYPES = [
-  { id: "foundation", label: "Foundation trench", bulkFactor: 1.25 },
-  { id: "drainage", label: "Drainage run", bulkFactor: 1.3 },
-  { id: "base", label: "Driveway / patio base", bulkFactor: 1.15 },
-  { id: "strip", label: "Strip & level", bulkFactor: 1.2 },
-];
+  var itemsContainer = document.getElementById("items-container");
+  var itemTemplate = document.getElementById("item-template");
+  var itemCounter = 0;
 
-const GROUND_CONDITIONS = [
-  { id: "soft", label: "Soft / clay", mult: 1.0 },
-  { id: "made", label: "Made ground / rubble", mult: 1.25 },
-  { id: "rock", label: "Rock / hard dig", mult: 1.6 },
-];
+  function currency(n) {
+    n = n || 0;
+    return "£" + Math.round(n).toLocaleString("en-GB");
+  }
 
-const currency = (n) =>
-  (n || 0).toLocaleString("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
+  function getDefaultRates() {
+    try {
+      var stored = localStorage.getItem("default-rates");
+      if (stored) return JSON.parse(stored);
+    } catch (e) {}
+    return { labourRate: 220, plantRate: 180, muckAwayLoad: 140, aggTonnePrice: 28 };
+  }
 
-const DEFAULT_RATES = { labourRate: 220, plantRate: 180, muckAwayLoad: 140, aggTonnePrice: 28 };
+  function addItem(rates) {
+    rates = rates || getDefaultRates();
+    var id = "item-" + (itemCounter++);
+    var node = itemTemplate.content.firstElementChild.cloneNode(true);
+    node.dataset.id = id;
+    node.querySelector(".labourRate").value = rates.labourRate;
+    node.querySelector(".plantRate").value = rates.plantRate;
+    node.querySelector(".muckAwayLoad").value = rates.muckAwayLoad;
+    node.querySelector(".aggTonnePrice").value = rates.aggTonnePrice;
 
-const newItem = (rates) => ({
-  id: Math.random().toString(36).slice(2),
-  jobType: "foundation",
-  ground: "soft",
-  length: 10,
-  width: 0.6,
-  depth: 1.0,
-  labourDays: 2,
-  plantDays: 2,
-  ...rates,
-});
-
-function computeItem(item) {
-  const job = JOB_TYPES.find((j) => j.id === item.jobType);
-  const groundInfo = GROUND_CONDITIONS.find((g) => g.id === item.ground);
-  const volume = Math.max(0, item.length * item.width * item.depth);
-  const loadsOut = volume / 6;
-  const aggTonnage = volume * job.bulkFactor * 1.6;
-
-  const labourCost = item.labourRate * item.labourDays * groundInfo.mult;
-  const plantCost = item.plantRate * item.plantDays * groundInfo.mult;
-  const muckAwayCost = loadsOut * item.muckAwayLoad;
-  const materialsCost = aggTonnage * item.aggTonnePrice;
-
-  return {
-    volume,
-    loadsOut,
-    aggTonnage,
-    labourCost,
-    plantCost,
-    muckAwayCost,
-    materialsCost,
-    lineTotal: labourCost + plantCost + muckAwayCost + materialsCost,
-    jobLabel: job.label,
-    groundLabel: groundInfo.label,
-  };
-}
-
-function Field({ label, unit, children }) {
-  return (
-    <label className="block mb-3">
-      <span className="flex items-baseline justify-between text-[10px] tracking-[0.13em] uppercase text-stone-400 font-semibold mb-1">
-        <span>{label}</span>
-        {unit && <span className="text-stone-500 normal-case tracking-normal">{unit}</span>}
-      </span>
-      {children}
-    </label>
-  );
-}
-
-const inputClass =
-  "w-full bg-stone-900 border border-stone-700 focus:border-orange-500 focus:outline-none rounded-sm px-3 py-2 text-stone-100 font-mono text-sm transition-colors";
-
-function GroundworksQuoteTool() {
-  const [rates, setRates] = useState(DEFAULT_RATES);
-  const [items, setItems] = useState([newItem(DEFAULT_RATES)]);
-  const [margin, setMargin] = useState(20);
-  const [company, setCompany] = useState("");
-  const [client, setClient] = useState("");
-  const [notes, setNotes] = useState("");
-
-  const [savedQuotes, setSavedQuotes] = useState([]);
-  const [loadingSaved, setLoadingSaved] = useState(true);
-  const [saveStatus, setSaveStatus] = useState("");
-  const [rateSaveStatus, setRateSaveStatus] = useState("");
-  const [copyStatus, setCopyStatus] = useState("");
-  const [showTextView, setShowTextView] = useState(false);
-
-  const quoteRef = `Q-${String(savedQuotes.length + 1).padStart(4, "0")}`;
-  const validUntil = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toLocaleDateString("en-GB");
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const result = await window.storage.get("quotes", false);
-        setSavedQuotes(result ? JSON.parse(result.value) : []);
-      } catch (e) {
-        setSavedQuotes([]);
-      } finally {
-        setLoadingSaved(false);
+    node.querySelectorAll("input, select").forEach(function (el) {
+      el.addEventListener("input", recalcAll);
+      el.addEventListener("change", recalcAll);
+    });
+    node.querySelector(".remove-btn").addEventListener("click", function () {
+      if (itemsContainer.children.length > 1) {
+        node.remove();
+        recalcAll();
       }
-      try {
-        const stored = await window.storage.get("default-rates", false);
-        if (stored) {
-          const r = JSON.parse(stored.value);
-          setRates(r);
-          setItems((prev) => prev.map((it) => ({ ...it, ...r })));
-        }
-      } catch (e) {
-        // no saved defaults yet — keep built-in starting rates
-      }
-    })();
-  }, []);
+    });
 
-  const lineResults = useMemo(() => items.map((it) => ({ item: it, calc: computeItem(it) })), [items]);
+    itemsContainer.appendChild(node);
+    recalcAll();
+  }
 
-  const totals = useMemo(() => {
-    const sum = (key) => lineResults.reduce((acc, r) => acc + r.calc[key], 0);
-    const subtotal = sum("labourCost") + sum("plantCost") + sum("muckAwayCost") + sum("materialsCost");
-    const marginAmount = subtotal * (margin / 100);
+  function computeItem(el) {
+    var jobType = el.querySelector(".job-type").value;
+    var ground = el.querySelector(".ground").value;
+    var length = parseFloat(el.querySelector(".length").value) || 0;
+    var width = parseFloat(el.querySelector(".width").value) || 0;
+    var depth = parseFloat(el.querySelector(".depth").value) || 0;
+    var labourRate = parseFloat(el.querySelector(".labourRate").value) || 0;
+    var labourDays = parseFloat(el.querySelector(".labourDays").value) || 0;
+    var plantRate = parseFloat(el.querySelector(".plantRate").value) || 0;
+    var plantDays = parseFloat(el.querySelector(".plantDays").value) || 0;
+    var muckAwayLoad = parseFloat(el.querySelector(".muckAwayLoad").value) || 0;
+    var aggTonnePrice = parseFloat(el.querySelector(".aggTonnePrice").value) || 0;
+
+    var volume = Math.max(0, length * width * depth);
+    var loadsOut = volume / 6;
+    var aggTonnage = volume * (JOB_BULK[jobType] || 1) * 1.6;
+    var groundMult = GROUND_MULT[ground] || 1;
+
+    var labourCost = labourRate * labourDays * groundMult;
+    var plantCost = plantRate * plantDays * groundMult;
+    var muckAwayCost = loadsOut * muckAwayLoad;
+    var materialsCost = aggTonnage * aggTonnePrice;
+
     return {
-      lab
+      jobLabel: JOB_LABELS[jobType] || jobType,
+      groundLabel: GROUND_LABELS[ground] || ground,
+      volume: volume, loadsOut: loadsOut, aggTonnage: aggTonnage,
+      labourCost: labourCost, plantCost: plantCost, muckAwayCost: muckAwayCost, materialsCost: materialsCost,
+      lineTotal: labourCost + plantCost + muckAwayCost + materialsCost
+    };
+  }
+
+  function getSavedQuotes() {
+    try {
+      var raw = localStorage.getItem("quotes");
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) { return []; }
+  }
+
+  function setSavedQuotes(list) {
+    try { localStorage.setItem("quotes", JSON.stringify(list)); } catch (e) {}
+    renderSavedList();
+  }
+
+  function quoteRef() {
+    var count = getSavedQuotes().length + 1;
+    return "Q-" + String(count).padStart(4, "0");
+  }
+
+  function validUntil() {
+    var d = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    return d.toLocaleDateString("en-GB");
+  }
+
+  function recalcAll() {
+    var itemEls = Array.prototype.slice.call(itemsContainer.children);
+    var results = itemEls.map(function (el) {
+      var calc = computeItem(el);
+      el.querySelector(".item-label").textContent = "Item " + (itemEls.indexOf(el) + 1);
+      el.querySelector(".item-total").textContent = currency(calc.lineTotal);
+      el.querySelector(".item-info").textContent =
+        calc.volume.toFixed(1) + " m³ · " + calc.loadsOut.toFixed(1) + " muck-away loads · " + calc.aggTonnage.toFixed(1) + "t backfill";
+      el.querySelector(".remove-btn").style.display = itemEls.length > 1 ? "inline" : "none";
+      return calc;
+    });
+
+    var subtotal = results.reduce(function (sum, r) { return sum + r.lineTotal; }, 0);
+    var margin = parseFloat(document.getElementById("margin-range").value) || 0;
+    var marginAmount = subtotal * (margin / 100);
+    var total = subtotal + marginAmount;
+
+    document.getElementById("margin-display").textContent = margin + "%";
+
+    var linesHtml = results.map(function (r, idx) {
+      return '<div class="docket-line"><span>' + (idx + 1) + ". " + r.jobLabel + '</span><span>' + currency(r.lineTotal) + '</span></div>' +
+             '<div class="docket-line-sub">' + r.groundLabel + '</div>';
+    }).join("");
+    linesHtml += '<div class="docket-subtotal"><span>Subtotal</span><span>' + currency(subtotal) + '</span></div>';
+    linesHtml += '<div class="docket-margin"><span>Margin (' + margin + '%)</span><span>' + currency(marginAmount) + '</span></div>';
+    document.getElementById("docket-lines").innerHTML = linesHtml;
+
+    document.getElementById("total-amount").textContent = currency(total);
+    document.getElementById("quote-ref").textContent = "Quote " + quoteRef();
+    document.getElementById("quote-date").textContent = new Date().toLocaleDateString("en-GB");
+    document.getElementById("valid-until").textContent = "Valid until " + validUntil();
+
+    updateLinks(results, subtotal, marginAmount, total, margin);
+  }
+
+  function buildQuoteText(results, subtotal, marginAmount, total, margin) {
+    var company = document.getElementById("company").value;
+    var client = document.getElementById("client").value;
+    var notes = document.getElementById("notes").value;
+    var lines = [
+      "Quote " + quoteRef() + " — " + new Date().toLocaleDateString("en-GB"),
+    ];
+    if (company) lines.push("From: " + company);
+    if (client) lines.push("To: " + client);
+    lines.push("");
+    results.forEach(function (r, idx) {
+      lines.push((idx + 1) + ". " + r.jobLabel + " (" + r.groundLabel + ") — " + currency(r.lineTotal));
+    });
+    lines.push("");
+    lines.push("Subtotal: " + currency(subtotal));
+    lines.push("Margin (" + margin + "%): " + currency(marginAmount));
+    lines.push("");
+    lines.push("TOTAL: " + currency(total));
+    lines.push("");
+    if (notes) lines.push("Notes: " + notes);
+    lines.push("Valid until: " + validUntil());
+    return lines.join("\n");
+  }
+
+  function toBase64Unicode(str) {
+    return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, function (_, p1) {
+      return String.fromCharCode(parseInt(p1, 16));
+    }));
+  }
+
+  function updateLinks(results, subtotal, marginAmount, total, margin) {
+    var text = buildQuoteText(results, subtotal, marginAmount, total, margin);
+    var ref = quoteRef();
+
+    var mailto = "mailto:?subject=" + encodeURIComponent("Quote " + ref) + "&body=" + encodeURIComponent(text);
+    document.getElementById("email-link").href = mailto;
+
+    document.getElementById("whatsapp-link").href = "https://wa.me/?text=" + encodeURIComponent(text);
+
+    var itemRows = results.map(function (r, idx) {
+      return '<div style="margin-bottom:14px;"><div style="font-weight:bold;">' + (idx + 1) + ". " + r.jobLabel + " — " + r.groundLabel + '</div>' +
+        '<div style="display:flex;justify-content:space-between;padding:2px 0;color:#57534e;font-size:13px;"><span>Labour</span><span>' + currency(r.labourCost) + '</span></div>' +
+        '<div style="display:flex;justify-content:space-between;padding:2px 0;color:#57534e;font-size:13px;"><span>Plant hire</span><span>' + currency(r.plantCost) + '</span></div>' +
+        '<div style="display:flex;justify-content:space-between;padding:2px 0;color:#57534e;font-size:13px;"><span>Muck-away</span><span>' + currency(r.muckAwayCost) + '</span></div>' +
+        '<div style="display:flex;justify-content:space-between;padding:2px 0;color:#57534e;font-size:13px;"><span>Materials</span><span>' + currency(r.materialsCost) + '</span></div></div>';
+    }).join("");
+
+    var company = document.getElementById("company").value;
+    var client = document.getElementById("client").value;
+    var notes = document.getElementById("notes").value;
+
+    var html = '<html><head><meta charset="utf-8"><title>Quote ' + ref + '</title><style>' +
+      "body{font-family:'Courier New',monospace;color:#1c1917;padding:32px;max-width:440px;margin:0 auto;}" +
+      "h1{font-size:18px;text-transform:uppercase;margin:0 0 4px;}" +
+      ".muted{color:#78716c;font-size:13px;margin-bottom:20px;}" +
+      ".divider{border-top:1px dashed #a8a29e;margin:16px 0;}" +
+      ".total{display:flex;justify-content:space-between;font-weight:bold;font-size:18px;margin-top:16px;border-top:2px solid #1c1917;padding-top:12px;}" +
+      ".valid{color:#78716c;font-size:12px;margin-top:20px;}" +
+      "</style></head><body>" +
+      "<h1>Quote " + ref + "</h1>" +
+      '<div class="muted">' + new Date().toLocaleDateString("en-GB") + (company ? " · " + company : "") + (client ? " · " + client : "") + '</div>' +
+      '<div class="divider"></div>' + itemRows + '<div class="divider"></div>' +
+      '<div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>' + currency(subtotal) + '</span></div>' +
+      '<div style="display:flex;justify-content:space-between;"><span>Margin (' + margin + '%)</span><span>' + currency(marginAmount) + '</span></div>' +
+      '<div class="total"><span>Total</span><span>' + currency(total) + '</span></div>' +
+      (notes ? '<div class="valid">Notes: ' + notes + '</div>' : "") +
+      '<div class="valid">Valid until ' + validUntil() + ". Use your browser's Print → Save as PDF from this page.</div>" +
+      "</body></html>";
+
+    var downloadLink = document.getElementById("download-link");
+    downloadLink.href = "data:text/html;base64," + toBase64Unicode(html);
+    downloadLink.setAttribute("download", "quote-" + ref + ".html");
+
+    document.getElementById("text-view-area").value = text;
+  }
+
+  function renderSavedList() {
+    var list = getSavedQuotes();
+    var container = document.getElementById("saved-list");
+    var exportLink = document.getElementById("export-csv-link");
+    document.getElementById("quote-count").textContent = list.length + " quote" + (list.length === 1 ? "" : "s") + " on file";
+
+    if (list.length === 0) {
+      container.innerHTML = '<p class="muted-note">Nothing saved yet — save a quote above and it\'ll show up here.</p>';
+      exportLink.style.display = "none";
+      return;
+    }
+    exportLink.style.display = "inline";
+
+    container.innerHTML = "";
+    list.forEach(function (q, idx) {
+      var row = document.createElement("div");
+      row.className = "saved-item";
+      var itemCount = (q.items || []).length;
+      row.innerHTML =
+        '<button class="load"><div class="name">' + (q.company || "Untitled") + " — " + (q.client || "No client set") + '</div>' +
+        '<div class="meta">' + itemCount + " item" + (itemCount === 1 ? "" : "s") + " · " + new Date(q.date).toLocaleDateString("en-GB") + " · " + currency(q.total) + '</div></button>' +
+        '<button class="del">Delete</button>';
+      row.querySelector(".load").addEventListener("click", function () { loadQuote(q); });
+      row.querySelector(".del").addEventListener("click", function () {
+        var next = getSavedQuotes().filter(function (x) { return x.id !== q.id; });
+        setSavedQuotes(next);
+      });
+      container.appendChild(row);
+    });
+
+    var header = "Reference,Date,Company,Client,Items,Total\n";
+    var body = list.map(function (q, idx) {
+      var ref = "Q-" + String(list.length - idx).padStart(4, "0");
+      var itemSummary = (q.items || []).map(function (it) { return JOB_LABELS[it.jobType] || it.jobType; }).join("; ");
+      return [ref, new Date(q.date).toLocaleDateString("en-GB"), q.company, q.client, itemSummary, q.total.toFixed(2)]
+        .map(function (v) { return '"' + String(v || "").replace(/"/g, '""') + '"'; }).join(",");
+    }).join("\n");
+    exportLink.href = "data:text/csv;base64," + toBase64Unicode(header + body);
+  }
+
+  function collectItemsData() {
+    return Array.prototype.slice.call(itemsContainer.children).map(function (el) {
+      return {
+        jobType: el.querySelector(".job-type").value,
+        ground: el.querySelector(".ground").value,
+        length: parseFloat(el.querySelector(".length").value) || 0,
+        width: parseFloat(el.querySelector(".width").value) || 0,
+        depth: parseFloat(el.querySelector(".depth").value) || 0,
+        labourRate: parseFloat(el.querySelector(".labourRate").value) || 0,
+        labourDays: parseFloat(el.querySelector(".labourDays").value) || 0,
+        plantRate: parseFloat(el.querySelector(".plantRate").value) || 0,
+        plantDays: parseFloat(el.querySelector(".plantDays").value) || 0,
+        muckAwayLoad: parseFloat(el.querySelector(".muckAwayLoad").value) || 0,
+        aggTonnePrice: parseFloat(el.querySelector(".aggTonnePrice").value) || 0
+      };
+    });
+  }
+
+  function loadQuote(q) {
+    itemsContainer.innerHTML = "";
+    (q.items || []).forEach(function (itemData) {
+      var id = "item-" + (itemCounter++);
+      var node = itemTemplate.content.firstElementChild.cloneNode(true);
+      node.dataset.id = id;
+      node.querySelector(".job-type").value = itemData.jobType;
+      node.querySelector(".ground").value = itemData.ground;
+      node.querySelector(".length").value = itemData.length;
+      node.querySelector(".width").value = itemData.width;
+      node.querySelector(".depth").value = itemData.depth;
+      node.querySelector(".labourRate").value = itemData.labourRate;
+      node.querySelector(".labourDays").value = itemData.labourDays;
+      node.querySelector(".plantRate").value = itemData.plantRate;
+      node.querySelector(".plantDays").value = itemData.plantDays;
+      node.querySelector(".muckAwayLoad").value = itemData.muckAwayLoad;
+      node.querySelector(".aggTonnePrice").value = itemData.aggTonnePrice;
+      node.querySelectorAll("input, select").forEach(function (el) {
+        el.addEventListener("input", recalcAll);
+        el.addEventListener("change", recalcAll);
+      });
+      node.querySelector(".remove-btn").addEventListener("click", function () {
+        if (itemsContainer.children.length > 1) { node.remove(); recalcAll(); }
+      });
+      itemsContainer.appendChild(node);
+    });
+    document.getElementById("margin-range").value = q.margin;
+    document.getElementById("company").value = q.company || "";
+    document.getElementById("client").value = q.client || "";
+    document.getElementById("notes").value = q.notes || "";
+    recalcAll();
+  }
+
+  document.getElementById("add-item-btn").addEventListener("click", function () { addItem(); });
+
+  document.getElementById("margin-range").addEventListener("input", recalcAll);
+  document.getElementById("company").addEventListener("input", recalcAll);
+  document.getElementById("client").addEventListener("input", recalcAll);
+  document.getElementById("notes").addEventListener("input", recalcAll);
+
+  document.getElementById("save-defaults-btn").addEventListener("click", function () {
+    var first = itemsContainer.children[0];
+    var rates = {
+      labourRate: parseFloat(first.querySelector(".labourRate").value) || 0,
+      plantRate: parseFloat(first.querySelector(".plantRate").value) || 0,
+      muckAwayLoad: parseFloat(first.querySelector(".muckAwayLoad").value) || 0,
+      aggTonnePrice: parseFloat(first.querySelector(".aggTonnePrice").value) || 0
+    };
+    try { localStorage.setItem("default-rates", JSON.stringify(rates)); } catch (e) {}
+    var btn = document.getElementById("save-defaults-btn");
+    var original = btn.textContent;
+    btn.textContent = "Saved as default";
+    setTimeout(function () { btn.textContent = original; }, 1800);
+  });
+
+  document.getElementById("save-quote-btn").addEventListener("click", function () {
+    var results = Array.prototype.slice.call(itemsContainer.children).map(computeItem);
+    var subtotal = results.reduce(function (s, r) { return s + r.lineTotal; }, 0);
+    var margin = parseFloat(document.getElementById("margin-range").value) || 0;
+    var total = subtotal + subtotal * (margin / 100);
+
+    var entry = {
+      id: Date.now().toString(),
+      date: new Date().toISOString(),
+      company: document.getElementById("company").value,
+      client: document.getElementById("client").value,
+      notes: document.getElementById("notes").value,
+      margin: margin,
+      items: collectItemsData(),
+      total: total
+    };
+    setSavedQuotes([entry].concat(getSavedQuotes()));
+    var btn = document.getElementById("save-quote-btn");
+    var original = btn.textContent;
+    btn.textContent = "Saved";
+    setTimeout(function () { btn.textContent = original; recalcAll(); }, 1800);
+  });
+
+  document.getElementById("copy-btn").addEventListener("click", function () {
+    var text = document.getElementById("text-view-area").value;
+    var btn = document.getElementById("copy-btn");
+    navigator.clipboard.writeText(text).then(function () {
+      var original = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(function () { btn.textContent = original; }, 1800);
+    }).catch(function () {
+      document.getElementById("text-view").hidden = false;
+    });
+  });
+  document.getElementById("close-text-view").addEventListener("click", function () {
+    document.getElementById("text-view").hidden = true;
+  });
+
+  // Boot
+  addItem(getDefaultRates());
+  renderSavedList();
+  recalcAll();
+})();
+</script>
+</body>
+</html>
