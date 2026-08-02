@@ -131,6 +131,55 @@
           <textarea class="notes" id="notes" placeholder="e.g. Excludes tarmac surfacing, price subject to site access confirmed on visit"></textarea>
         </label>
       </section>
+
+      <section>
+        <div class="section-head">
+          <h2>03 — Assumptions</h2>
+          <button class="link-btn" id="reset-assumptions-btn">Reset to defaults</button>
+        </div>
+        <p class="muted-note" style="margin-top:-8px;margin-bottom:14px;">
+          These are the multipliers behind the maths — check them against your own jobs and adjust
+          for your area/soil rather than trusting the starting figures.
+        </p>
+        <div class="row3">
+          <label class="field">
+            <span class="field-label">Made ground multiplier</span>
+            <input type="number" step="0.05" class="assumption" id="assum-ground-made" />
+          </label>
+          <label class="field">
+            <span class="field-label">Rock / hard dig multiplier</span>
+            <input type="number" step="0.05" class="assumption" id="assum-ground-rock" />
+          </label>
+          <label class="field">
+            <span class="field-label">Backfill bulking factor</span>
+            <input type="number" step="0.05" class="assumption" id="assum-bulking" />
+          </label>
+        </div>
+        <div class="row3">
+          <label class="field">
+            <span class="field-label">Muck-away load size <span class="unit">m³</span></span>
+            <input type="number" step="0.5" class="assumption" id="assum-load-size" />
+          </label>
+          <label class="field">
+            <span class="field-label">Foundation trench factor</span>
+            <input type="number" step="0.05" class="assumption" id="assum-bulk-foundation" />
+          </label>
+          <label class="field">
+            <span class="field-label">Drainage run factor</span>
+            <input type="number" step="0.05" class="assumption" id="assum-bulk-drainage" />
+          </label>
+        </div>
+        <div class="row3">
+          <label class="field">
+            <span class="field-label">Driveway/base factor</span>
+            <input type="number" step="0.05" class="assumption" id="assum-bulk-base" />
+          </label>
+          <label class="field">
+            <span class="field-label">Strip &amp; level factor</span>
+            <input type="number" step="0.05" class="assumption" id="assum-bulk-strip" />
+          </label>
+        </div>
+      </section>
     </div>
 
     <div>
@@ -161,12 +210,6 @@
           <button class="link-btn" id="close-text-view" style="margin-top:8px;color:#57534e;">Close</button>
         </div>
       </div>
-
-      <p class="disclaimer">
-        Rates and rough formulas only — this is a starting model, not a certified estimate.
-        Test it against 3-5 real jobs you've already quoted and tune the multipliers until it
-        tracks your actual numbers.
-      </p>
 
       <section>
         <div class="section-head">
@@ -259,9 +302,62 @@
   "use strict";
 
   var JOB_LABELS = { foundation: "Foundation trench", drainage: "Drainage run", base: "Driveway / patio base", strip: "Strip & level" };
-  var JOB_BULK = { foundation: 1.25, drainage: 1.3, base: 1.15, strip: 1.2 };
   var GROUND_LABELS = { soft: "Soft / clay", made: "Made ground / rubble", rock: "Rock / hard dig" };
-  var GROUND_MULT = { soft: 1.0, made: 1.25, rock: 1.6 };
+
+  var DEFAULT_ASSUMPTIONS = {
+    groundMult: { soft: 1.0, made: 1.25, rock: 1.6 },
+    jobBulk: { foundation: 1.25, drainage: 1.3, base: 1.15, strip: 1.2 },
+    bulkingFactor: 1.6,
+    loadSize: 6
+  };
+
+  function getAssumptions() {
+    try {
+      var stored = localStorage.getItem("assumptions");
+      if (stored) {
+        var parsed = JSON.parse(stored);
+        return {
+          groundMult: Object.assign({}, DEFAULT_ASSUMPTIONS.groundMult, parsed.groundMult),
+          jobBulk: Object.assign({}, DEFAULT_ASSUMPTIONS.jobBulk, parsed.jobBulk),
+          bulkingFactor: parsed.bulkingFactor || DEFAULT_ASSUMPTIONS.bulkingFactor,
+          loadSize: parsed.loadSize || DEFAULT_ASSUMPTIONS.loadSize
+        };
+      }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(DEFAULT_ASSUMPTIONS));
+  }
+
+  var ASSUMPTIONS = getAssumptions();
+
+  function fillAssumptionInputs() {
+    document.getElementById("assum-ground-made").value = ASSUMPTIONS.groundMult.made;
+    document.getElementById("assum-ground-rock").value = ASSUMPTIONS.groundMult.rock;
+    document.getElementById("assum-bulking").value = ASSUMPTIONS.bulkingFactor;
+    document.getElementById("assum-load-size").value = ASSUMPTIONS.loadSize;
+    document.getElementById("assum-bulk-foundation").value = ASSUMPTIONS.jobBulk.foundation;
+    document.getElementById("assum-bulk-drainage").value = ASSUMPTIONS.jobBulk.drainage;
+    document.getElementById("assum-bulk-base").value = ASSUMPTIONS.jobBulk.base;
+    document.getElementById("assum-bulk-strip").value = ASSUMPTIONS.jobBulk.strip;
+  }
+
+  function readAssumptionInputs() {
+    ASSUMPTIONS = {
+      groundMult: {
+        soft: 1.0,
+        made: parseFloat(document.getElementById("assum-ground-made").value) || DEFAULT_ASSUMPTIONS.groundMult.made,
+        rock: parseFloat(document.getElementById("assum-ground-rock").value) || DEFAULT_ASSUMPTIONS.groundMult.rock
+      },
+      jobBulk: {
+        foundation: parseFloat(document.getElementById("assum-bulk-foundation").value) || DEFAULT_ASSUMPTIONS.jobBulk.foundation,
+        drainage: parseFloat(document.getElementById("assum-bulk-drainage").value) || DEFAULT_ASSUMPTIONS.jobBulk.drainage,
+        base: parseFloat(document.getElementById("assum-bulk-base").value) || DEFAULT_ASSUMPTIONS.jobBulk.base,
+        strip: parseFloat(document.getElementById("assum-bulk-strip").value) || DEFAULT_ASSUMPTIONS.jobBulk.strip
+      },
+      bulkingFactor: parseFloat(document.getElementById("assum-bulking").value) || DEFAULT_ASSUMPTIONS.bulkingFactor,
+      loadSize: parseFloat(document.getElementById("assum-load-size").value) || DEFAULT_ASSUMPTIONS.loadSize
+    };
+    try { localStorage.setItem("assumptions", JSON.stringify(ASSUMPTIONS)); } catch (e) {}
+  }
 
   var itemsContainer = document.getElementById("items-container");
   var itemTemplate = document.getElementById("item-template");
@@ -319,9 +415,9 @@
     var aggTonnePrice = parseFloat(el.querySelector(".aggTonnePrice").value) || 0;
 
     var volume = Math.max(0, length * width * depth);
-    var loadsOut = volume / 6;
-    var aggTonnage = volume * (JOB_BULK[jobType] || 1) * 1.6;
-    var groundMult = GROUND_MULT[ground] || 1;
+    var loadsOut = volume / ASSUMPTIONS.loadSize;
+    var aggTonnage = volume * (ASSUMPTIONS.jobBulk[jobType] || 1) * ASSUMPTIONS.bulkingFactor;
+    var groundMult = ASSUMPTIONS.groundMult[ground] || 1;
 
     var labourCost = labourRate * labourDays * groundMult;
     var plantCost = plantRate * plantDays * groundMult;
@@ -562,6 +658,20 @@
   document.getElementById("client").addEventListener("input", recalcAll);
   document.getElementById("notes").addEventListener("input", recalcAll);
 
+  document.querySelectorAll(".assumption").forEach(function (el) {
+    el.addEventListener("input", function () {
+      readAssumptionInputs();
+      recalcAll();
+    });
+  });
+
+  document.getElementById("reset-assumptions-btn").addEventListener("click", function () {
+    ASSUMPTIONS = JSON.parse(JSON.stringify(DEFAULT_ASSUMPTIONS));
+    try { localStorage.setItem("assumptions", JSON.stringify(ASSUMPTIONS)); } catch (e) {}
+    fillAssumptionInputs();
+    recalcAll();
+  });
+
   document.getElementById("save-defaults-btn").addEventListener("click", function () {
     var first = itemsContainer.children[0];
     var rates = {
@@ -616,6 +726,7 @@
   });
 
   // Boot
+  fillAssumptionInputs();
   addItem(getDefaultRates());
   renderSavedList();
   recalcAll();
