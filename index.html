@@ -266,4 +266,481 @@
         <input type="number" step="0.1" class="length" value="10" />
       </label>
       <label class="field">
-        <span class="field-label">Width <span class="unit">m</span>
+        <span class="field-label">Width <span class="unit">m</span></span>
+        <input type="number" step="0.1" class="width" value="0.6" />
+      </label>
+      <label class="field">
+        <span class="field-label">Depth <span class="unit">m</span></span>
+        <input type="number" step="0.1" class="depth" value="1.0" />
+      </label>
+    </div>
+    <div class="item-info"></div>
+    <details>
+      <summary>Rates for this item</summary>
+      <div class="rates-grid">
+        <label class="field">
+          <span class="field-label">Labour rate <span class="unit">£/day</span></span>
+          <input type="number" class="labourRate" value="220" />
+        </label>
+        <label class="field">
+          <span class="field-label">Labour days</span>
+          <input type="number" step="0.5" class="labourDays" value="2" />
+        </label>
+        <label class="field">
+          <span class="field-label">Plant hire <span class="unit">£/day</span></span>
+          <input type="number" class="plantRate" value="180" />
+        </label>
+        <label class="field">
+          <span class="field-label">Plant days</span>
+          <input type="number" step="0.5" class="plantDays" value="2" />
+        </label>
+        <label class="field">
+          <span class="field-label">Muck-away <span class="unit">£/load</span></span>
+          <input type="number" class="muckAwayLoad" value="140" />
+        </label>
+        <label class="field">
+          <span class="field-label">Aggregate <span class="unit">£/tonne</span></span>
+          <input type="number" class="aggTonnePrice" value="28" />
+        </label>
+      </div>
+    </details>
+  </div>
+</template>
+
+<script>
+(function () {
+  "use strict";
+
+  var JOB_LABELS = { foundation: "Foundation trench", drainage: "Drainage run", base: "Driveway / patio base", strip: "Strip & level" };
+  var GROUND_LABELS = { soft: "Soft / clay", made: "Made ground / rubble", rock: "Rock / hard dig" };
+
+  var DEFAULT_ASSUMPTIONS = {
+    groundMult: { soft: 1.0, made: 1.25, rock: 1.6 },
+    jobBulk: { foundation: 1.25, drainage: 1.3, base: 1.15, strip: 1.2 },
+    bulkingFactor: 1.6,
+    loadSize: 6
+  };
+
+  function getAssumptions() {
+    try {
+      var stored = localStorage.getItem("assumptions");
+      if (stored) {
+        var parsed = JSON.parse(stored);
+        return {
+          groundMult: Object.assign({}, DEFAULT_ASSUMPTIONS.groundMult, parsed.groundMult),
+          jobBulk: Object.assign({}, DEFAULT_ASSUMPTIONS.jobBulk, parsed.jobBulk),
+          bulkingFactor: parsed.bulkingFactor || DEFAULT_ASSUMPTIONS.bulkingFactor,
+          loadSize: parsed.loadSize || DEFAULT_ASSUMPTIONS.loadSize
+        };
+      }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(DEFAULT_ASSUMPTIONS));
+  }
+
+  var ASSUMPTIONS = getAssumptions();
+
+  function fillAssumptionInputs() {
+    document.getElementById("assum-ground-made").value = ASSUMPTIONS.groundMult.made;
+    document.getElementById("assum-ground-rock").value = ASSUMPTIONS.groundMult.rock;
+    document.getElementById("assum-bulking").value = ASSUMPTIONS.bulkingFactor;
+    document.getElementById("assum-load-size").value = ASSUMPTIONS.loadSize;
+    document.getElementById("assum-bulk-foundation").value = ASSUMPTIONS.jobBulk.foundation;
+    document.getElementById("assum-bulk-drainage").value = ASSUMPTIONS.jobBulk.drainage;
+    document.getElementById("assum-bulk-base").value = ASSUMPTIONS.jobBulk.base;
+    document.getElementById("assum-bulk-strip").value = ASSUMPTIONS.jobBulk.strip;
+  }
+
+  function readAssumptionInputs() {
+    ASSUMPTIONS = {
+      groundMult: {
+        soft: 1.0,
+        made: parseFloat(document.getElementById("assum-ground-made").value) || DEFAULT_ASSUMPTIONS.groundMult.made,
+        rock: parseFloat(document.getElementById("assum-ground-rock").value) || DEFAULT_ASSUMPTIONS.groundMult.rock
+      },
+      jobBulk: {
+        foundation: parseFloat(document.getElementById("assum-bulk-foundation").value) || DEFAULT_ASSUMPTIONS.jobBulk.foundation,
+        drainage: parseFloat(document.getElementById("assum-bulk-drainage").value) || DEFAULT_ASSUMPTIONS.jobBulk.drainage,
+        base: parseFloat(document.getElementById("assum-bulk-base").value) || DEFAULT_ASSUMPTIONS.jobBulk.base,
+        strip: parseFloat(document.getElementById("assum-bulk-strip").value) || DEFAULT_ASSUMPTIONS.jobBulk.strip
+      },
+      bulkingFactor: parseFloat(document.getElementById("assum-bulking").value) || DEFAULT_ASSUMPTIONS.bulkingFactor,
+      loadSize: parseFloat(document.getElementById("assum-load-size").value) || DEFAULT_ASSUMPTIONS.loadSize
+    };
+    try { localStorage.setItem("assumptions", JSON.stringify(ASSUMPTIONS)); } catch (e) {}
+  }
+
+  var itemsContainer = document.getElementById("items-container");
+  var itemTemplate = document.getElementById("item-template");
+  var itemCounter = 0;
+
+  function currency(n) {
+    n = n || 0;
+    return "£" + Math.round(n).toLocaleString("en-GB");
+  }
+
+  function getDefaultRates() {
+    try {
+      var stored = localStorage.getItem("default-rates");
+      if (stored) return JSON.parse(stored);
+    } catch (e) {}
+    return { labourRate: 220, plantRate: 180, muckAwayLoad: 140, aggTonnePrice: 28 };
+  }
+
+  function addItem(rates) {
+    rates = rates || getDefaultRates();
+    var id = "item-" + (itemCounter++);
+    var node = itemTemplate.content.firstElementChild.cloneNode(true);
+    node.dataset.id = id;
+    node.querySelector(".labourRate").value = rates.labourRate;
+    node.querySelector(".plantRate").value = rates.plantRate;
+    node.querySelector(".muckAwayLoad").value = rates.muckAwayLoad;
+    node.querySelector(".aggTonnePrice").value = rates.aggTonnePrice;
+
+    node.querySelectorAll("input, select").forEach(function (el) {
+      el.addEventListener("input", recalcAll);
+      el.addEventListener("change", recalcAll);
+    });
+    node.querySelector(".remove-btn").addEventListener("click", function () {
+      if (itemsContainer.children.length > 1) {
+        node.remove();
+        recalcAll();
+      }
+    });
+
+    itemsContainer.appendChild(node);
+    recalcAll();
+  }
+
+  function computeItem(el) {
+    var jobType = el.querySelector(".job-type").value;
+    var ground = el.querySelector(".ground").value;
+    var length = parseFloat(el.querySelector(".length").value) || 0;
+    var width = parseFloat(el.querySelector(".width").value) || 0;
+    var depth = parseFloat(el.querySelector(".depth").value) || 0;
+    var labourRate = parseFloat(el.querySelector(".labourRate").value) || 0;
+    var labourDays = parseFloat(el.querySelector(".labourDays").value) || 0;
+    var plantRate = parseFloat(el.querySelector(".plantRate").value) || 0;
+    var plantDays = parseFloat(el.querySelector(".plantDays").value) || 0;
+    var muckAwayLoad = parseFloat(el.querySelector(".muckAwayLoad").value) || 0;
+    var aggTonnePrice = parseFloat(el.querySelector(".aggTonnePrice").value) || 0;
+
+    var volume = Math.max(0, length * width * depth);
+    var loadsOut = volume / ASSUMPTIONS.loadSize;
+    var aggTonnage = volume * (ASSUMPTIONS.jobBulk[jobType] || 1) * ASSUMPTIONS.bulkingFactor;
+    var groundMult = ASSUMPTIONS.groundMult[ground] || 1;
+
+    var labourCost = labourRate * labourDays * groundMult;
+    var plantCost = plantRate * plantDays * groundMult;
+    var muckAwayCost = loadsOut * muckAwayLoad;
+    var materialsCost = aggTonnage * aggTonnePrice;
+
+    return {
+      jobLabel: JOB_LABELS[jobType] || jobType,
+      groundLabel: GROUND_LABELS[ground] || ground,
+      volume: volume, loadsOut: loadsOut, aggTonnage: aggTonnage,
+      labourCost: labourCost, plantCost: plantCost, muckAwayCost: muckAwayCost, materialsCost: materialsCost,
+      lineTotal: labourCost + plantCost + muckAwayCost + materialsCost
+    };
+  }
+
+  function getSavedQuotes() {
+    try {
+      var raw = localStorage.getItem("quotes");
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) { return []; }
+  }
+
+  function setSavedQuotes(list) {
+    try { localStorage.setItem("quotes", JSON.stringify(list)); } catch (e) {}
+    renderSavedList();
+  }
+
+  function quoteRef() {
+    var count = getSavedQuotes().length + 1;
+    return "Q-" + String(count).padStart(4, "0");
+  }
+
+  function recalcAll() {
+    var itemEls = Array.prototype.slice.call(itemsContainer.children);
+    var results = itemEls.map(function (el) {
+      var calc = computeItem(el);
+      el.querySelector(".item-label").textContent = "Item " + (itemEls.indexOf(el) + 1);
+      el.querySelector(".item-total").textContent = currency(calc.lineTotal);
+      el.querySelector(".item-info").textContent =
+        calc.volume.toFixed(1) + " m³ · " + calc.loadsOut.toFixed(1) + " muck-away loads · " + calc.aggTonnage.toFixed(1) + "t backfill";
+      el.querySelector(".remove-btn").style.display = itemEls.length > 1 ? "inline" : "none";
+      return calc;
+    });
+
+    var subtotal = results.reduce(function (sum, r) { return sum + r.lineTotal; }, 0);
+    var margin = parseFloat(document.getElementById("margin-range").value) || 0;
+    var marginAmount = subtotal * (margin / 100);
+    var total = subtotal + marginAmount;
+
+    document.getElementById("margin-display").textContent = margin + "%";
+
+    var linesHtml = results.map(function (r, idx) {
+      return '<div class="docket-line"><span>' + (idx + 1) + ". " + r.jobLabel + '</span><span>' + currency(r.lineTotal) + '</span></div>' +
+             '<div class="docket-line-sub">' + r.groundLabel + '</div>';
+    }).join("");
+    linesHtml += '<div class="docket-subtotal"><span>Subtotal</span><span>' + currency(subtotal) + '</span></div>';
+    linesHtml += '<div class="docket-margin"><span>Margin (' + margin + '%)</span><span>' + currency(marginAmount) + '</span></div>';
+    document.getElementById("docket-lines").innerHTML = linesHtml;
+
+    document.getElementById("total-amount").textContent = currency(total);
+    document.getElementById("quote-ref").textContent = "Quote " + quoteRef();
+    document.getElementById("quote-date").textContent = new Date().toLocaleDateString("en-GB");
+
+    updateLinks(results, subtotal, marginAmount, total, margin);
+  }
+
+  function buildQuoteText(results, subtotal, marginAmount, total, margin) {
+    var company = document.getElementById("company").value;
+    var client = document.getElementById("client").value;
+    var notes = document.getElementById("notes").value;
+    var lines = [
+      "Quote " + quoteRef() + " — " + new Date().toLocaleDateString("en-GB"),
+    ];
+    if (company) lines.push("From: " + company);
+    if (client) lines.push("To: " + client);
+    lines.push("");
+    results.forEach(function (r, idx) {
+      var sellPrice = r.lineTotal * (1 + margin / 100);
+      lines.push((idx + 1) + ". " + r.jobLabel + " (" + r.groundLabel + ") — " + currency(sellPrice));
+    });
+    lines.push("");
+    lines.push("TOTAL: " + currency(total));
+    lines.push("");
+    if (notes) { lines.push("Notes: " + notes); lines.push(""); }
+    lines.push("Thank you for the opportunity to quote for this work. If you have any questions or would like to discuss anything further, please don't hesitate to get in touch.");
+    lines.push("");
+    lines.push("We look forward to hearing from you.");
+    return lines.join("\n");
+  }
+
+  function toBase64Unicode(str) {
+    return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, function (_, p1) {
+      return String.fromCharCode(parseInt(p1, 16));
+    }));
+  }
+
+  function updateLinks(results, subtotal, marginAmount, total, margin) {
+    var text = buildQuoteText(results, subtotal, marginAmount, total, margin);
+    var ref = quoteRef();
+
+    var mailto = "mailto:?subject=" + encodeURIComponent("Quote " + ref) + "&body=" + encodeURIComponent(text);
+    document.getElementById("email-link").href = mailto;
+
+    document.getElementById("whatsapp-link").href = "https://wa.me/?text=" + encodeURIComponent(text);
+
+    var itemRows = results.map(function (r, idx) {
+      var sellPrice = r.lineTotal * (1 + margin / 100);
+      return '<div style="display:flex;justify-content:space-between;padding:6px 0;">' +
+        '<span>' + (idx + 1) + ". " + r.jobLabel + " — " + r.groundLabel + '</span>' +
+        '<span>' + currency(sellPrice) + '</span></div>';
+    }).join("");
+
+    var company = document.getElementById("company").value;
+    var client = document.getElementById("client").value;
+    var notes = document.getElementById("notes").value;
+
+    var html = '<html><head><meta charset="utf-8"><title>Quote ' + ref + '</title><style>' +
+      "body{font-family:'Courier New',monospace;color:#1c1917;padding:32px;max-width:440px;margin:0 auto;}" +
+      "h1{font-size:18px;text-transform:uppercase;margin:0 0 4px;}" +
+      ".muted{color:#78716c;font-size:13px;margin-bottom:20px;}" +
+      ".divider{border-top:1px dashed #a8a29e;margin:16px 0;}" +
+      ".total{display:flex;justify-content:space-between;font-weight:bold;font-size:18px;margin-top:16px;border-top:2px solid #1c1917;padding-top:12px;}" +
+      ".closing{color:#44403c;font-size:13px;margin-top:20px;line-height:1.5;}" +
+      ".print-hint{color:#a8a29e;font-size:11px;margin-top:24px;}" +
+      "</style></head><body>" +
+      "<h1>Quote " + ref + "</h1>" +
+      '<div class="muted">' + new Date().toLocaleDateString("en-GB") + (company ? " · " + company : "") + (client ? " · " + client : "") + '</div>' +
+      '<div class="divider"></div>' + itemRows + '<div class="divider"></div>' +
+      '<div class="total"><span>Total</span><span>' + currency(total) + '</span></div>' +
+      (notes ? '<div class="closing">Notes: ' + notes + '</div>' : "") +
+      '<div class="closing">Thank you for the opportunity to quote for this work. If you have any questions or would like to discuss anything further, please don\'t hesitate to get in touch.</div>' +
+      '<div class="closing">We look forward to hearing from you.</div>' +
+      '<div class="print-hint">Use your browser\'s Print → Save as PDF from this page.</div>' +
+      "</body></html>";
+
+    var downloadLink = document.getElementById("download-link");
+    downloadLink.href = "data:text/html;base64," + toBase64Unicode(html);
+    downloadLink.setAttribute("download", "quote-" + ref + ".html");
+
+    document.getElementById("text-view-area").value = text;
+  }
+
+  function renderSavedList() {
+    var list = getSavedQuotes();
+    var container = document.getElementById("saved-list");
+    var exportLink = document.getElementById("export-csv-link");
+    document.getElementById("quote-count").textContent = list.length + " quote" + (list.length === 1 ? "" : "s") + " on file";
+
+    if (list.length === 0) {
+      container.innerHTML = '<p class="muted-note">Nothing saved yet — save a quote above and it\'ll show up here.</p>';
+      exportLink.style.display = "none";
+      return;
+    }
+    exportLink.style.display = "inline";
+
+    container.innerHTML = "";
+    list.forEach(function (q, idx) {
+      var row = document.createElement("div");
+      row.className = "saved-item";
+      var itemCount = (q.items || []).length;
+      row.innerHTML =
+        '<button class="load"><div class="name">' + (q.company || "Untitled") + " — " + (q.client || "No client set") + '</div>' +
+        '<div class="meta">' + itemCount + " item" + (itemCount === 1 ? "" : "s") + " · " + new Date(q.date).toLocaleDateString("en-GB") + " · " + currency(q.total) + '</div></button>' +
+        '<button class="del">Delete</button>';
+      row.querySelector(".load").addEventListener("click", function () { loadQuote(q); });
+      row.querySelector(".del").addEventListener("click", function () {
+        var next = getSavedQuotes().filter(function (x) { return x.id !== q.id; });
+        setSavedQuotes(next);
+      });
+      container.appendChild(row);
+    });
+
+    var header = "Reference,Date,Company,Client,Items,Total\n";
+    var body = list.map(function (q, idx) {
+      var ref = "Q-" + String(list.length - idx).padStart(4, "0");
+      var itemSummary = (q.items || []).map(function (it) { return JOB_LABELS[it.jobType] || it.jobType; }).join("; ");
+      return [ref, new Date(q.date).toLocaleDateString("en-GB"), q.company, q.client, itemSummary, q.total.toFixed(2)]
+        .map(function (v) { return '"' + String(v || "").replace(/"/g, '""') + '"'; }).join(",");
+    }).join("\n");
+    exportLink.href = "data:text/csv;base64," + toBase64Unicode(header + body);
+  }
+
+  function collectItemsData() {
+    return Array.prototype.slice.call(itemsContainer.children).map(function (el) {
+      return {
+        jobType: el.querySelector(".job-type").value,
+        ground: el.querySelector(".ground").value,
+        length: parseFloat(el.querySelector(".length").value) || 0,
+        width: parseFloat(el.querySelector(".width").value) || 0,
+        depth: parseFloat(el.querySelector(".depth").value) || 0,
+        labourRate: parseFloat(el.querySelector(".labourRate").value) || 0,
+        labourDays: parseFloat(el.querySelector(".labourDays").value) || 0,
+        plantRate: parseFloat(el.querySelector(".plantRate").value) || 0,
+        plantDays: parseFloat(el.querySelector(".plantDays").value) || 0,
+        muckAwayLoad: parseFloat(el.querySelector(".muckAwayLoad").value) || 0,
+        aggTonnePrice: parseFloat(el.querySelector(".aggTonnePrice").value) || 0
+      };
+    });
+  }
+
+  function loadQuote(q) {
+    itemsContainer.innerHTML = "";
+    (q.items || []).forEach(function (itemData) {
+      var id = "item-" + (itemCounter++);
+      var node = itemTemplate.content.firstElementChild.cloneNode(true);
+      node.dataset.id = id;
+      node.querySelector(".job-type").value = itemData.jobType;
+      node.querySelector(".ground").value = itemData.ground;
+      node.querySelector(".length").value = itemData.length;
+      node.querySelector(".width").value = itemData.width;
+      node.querySelector(".depth").value = itemData.depth;
+      node.querySelector(".labourRate").value = itemData.labourRate;
+      node.querySelector(".labourDays").value = itemData.labourDays;
+      node.querySelector(".plantRate").value = itemData.plantRate;
+      node.querySelector(".plantDays").value = itemData.plantDays;
+      node.querySelector(".muckAwayLoad").value = itemData.muckAwayLoad;
+      node.querySelector(".aggTonnePrice").value = itemData.aggTonnePrice;
+      node.querySelectorAll("input, select").forEach(function (el) {
+        el.addEventListener("input", recalcAll);
+        el.addEventListener("change", recalcAll);
+      });
+      node.querySelector(".remove-btn").addEventListener("click", function () {
+        if (itemsContainer.children.length > 1) { node.remove(); recalcAll(); }
+      });
+      itemsContainer.appendChild(node);
+    });
+    document.getElementById("margin-range").value = q.margin;
+    document.getElementById("company").value = q.company || "";
+    document.getElementById("client").value = q.client || "";
+    document.getElementById("notes").value = q.notes || "";
+    recalcAll();
+  }
+
+  document.getElementById("add-item-btn").addEventListener("click", function () { addItem(); });
+
+  document.getElementById("margin-range").addEventListener("input", recalcAll);
+  document.getElementById("company").addEventListener("input", recalcAll);
+  document.getElementById("client").addEventListener("input", recalcAll);
+  document.getElementById("notes").addEventListener("input", recalcAll);
+
+  document.querySelectorAll(".assumption").forEach(function (el) {
+    el.addEventListener("input", function () {
+      readAssumptionInputs();
+      recalcAll();
+    });
+  });
+
+  document.getElementById("reset-assumptions-btn").addEventListener("click", function () {
+    ASSUMPTIONS = JSON.parse(JSON.stringify(DEFAULT_ASSUMPTIONS));
+    try { localStorage.setItem("assumptions", JSON.stringify(ASSUMPTIONS)); } catch (e) {}
+    fillAssumptionInputs();
+    recalcAll();
+  });
+
+  document.getElementById("save-defaults-btn").addEventListener("click", function () {
+    var first = itemsContainer.children[0];
+    var rates = {
+      labourRate: parseFloat(first.querySelector(".labourRate").value) || 0,
+      plantRate: parseFloat(first.querySelector(".plantRate").value) || 0,
+      muckAwayLoad: parseFloat(first.querySelector(".muckAwayLoad").value) || 0,
+      aggTonnePrice: parseFloat(first.querySelector(".aggTonnePrice").value) || 0
+    };
+    try { localStorage.setItem("default-rates", JSON.stringify(rates)); } catch (e) {}
+    var btn = document.getElementById("save-defaults-btn");
+    var original = btn.textContent;
+    btn.textContent = "Saved as default";
+    setTimeout(function () { btn.textContent = original; }, 1800);
+  });
+
+  document.getElementById("save-quote-btn").addEventListener("click", function () {
+    var results = Array.prototype.slice.call(itemsContainer.children).map(computeItem);
+    var subtotal = results.reduce(function (s, r) { return s + r.lineTotal; }, 0);
+    var margin = parseFloat(document.getElementById("margin-range").value) || 0;
+    var total = subtotal + subtotal * (margin / 100);
+
+    var entry = {
+      id: Date.now().toString(),
+      date: new Date().toISOString(),
+      company: document.getElementById("company").value,
+      client: document.getElementById("client").value,
+      notes: document.getElementById("notes").value,
+      margin: margin,
+      items: collectItemsData(),
+      total: total
+    };
+    setSavedQuotes([entry].concat(getSavedQuotes()));
+    var btn = document.getElementById("save-quote-btn");
+    var original = btn.textContent;
+    btn.textContent = "Saved";
+    setTimeout(function () { btn.textContent = original; recalcAll(); }, 1800);
+  });
+
+  document.getElementById("copy-btn").addEventListener("click", function () {
+    var text = document.getElementById("text-view-area").value;
+    var btn = document.getElementById("copy-btn");
+    navigator.clipboard.writeText(text).then(function () {
+      var original = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(function () { btn.textContent = original; }, 1800);
+    }).catch(function () {
+      document.getElementById("text-view").hidden = false;
+    });
+  });
+  document.getElementById("close-text-view").addEventListener("click", function () {
+    document.getElementById("text-view").hidden = true;
+  });
+
+  // Boot
+  fillAssumptionInputs();
+  addItem(getDefaultRates());
+  renderSavedList();
+  recalcAll();
+})();
+</script>
+</body>
+</html>
