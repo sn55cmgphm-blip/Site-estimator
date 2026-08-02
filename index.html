@@ -59,6 +59,7 @@
   }
   input:focus, select:focus, textarea:focus { outline: none; border-color: var(--orange); }
   .item-info { font-size: 12px; color: var(--stone-500); font-family: monospace; margin-bottom: 8px; }
+  .dig-fields, .linear-fields, .area-fields, .flat-fields { margin-top: 10px; }
   details summary { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--stone-500); cursor: pointer; }
   details summary:hover { color: var(--stone-400); }
   .margin-row { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
@@ -242,69 +243,149 @@
         <button class="remove-btn">Remove</button>
       </span>
     </div>
-    <div class="row2">
-      <label class="field">
-        <span class="field-label">Job type</span>
-        <select class="job-type">
-          <option value="foundation">Foundation trench</option>
-          <option value="drainage">Drainage run</option>
-          <option value="base">Driveway / patio base</option>
-          <option value="strip">Strip &amp; level</option>
-        </select>
-      </label>
-      <label class="field">
-        <span class="field-label">Ground conditions</span>
-        <select class="ground">
-          <option value="soft">Soft / clay</option>
-          <option value="made">Made ground / rubble</option>
-          <option value="rock">Rock / hard dig</option>
-        </select>
-      </label>
+
+    <label class="field">
+      <span class="field-label">Pricing type</span>
+      <select class="pricing-type">
+        <option value="dig">Dig / excavation</option>
+        <option value="linear">Linear metre (fencing, kerbing, walls)</option>
+        <option value="area">Area (paving, turf, sub-base)</option>
+        <option value="flat">Flat fee (lump sum)</option>
+      </select>
+    </label>
+
+    <div class="dig-fields">
+      <div class="row2">
+        <label class="field">
+          <span class="field-label">Job type</span>
+          <select class="job-type">
+            <option value="foundation">Foundation trench</option>
+            <option value="drainage">Drainage run</option>
+            <option value="base">Driveway / patio base</option>
+            <option value="strip">Strip &amp; level</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">Ground conditions</span>
+          <select class="ground">
+            <option value="soft">Soft / clay</option>
+            <option value="made">Made ground / rubble</option>
+            <option value="rock">Rock / hard dig</option>
+          </select>
+        </label>
+      </div>
+      <div class="row3">
+        <label class="field">
+          <span class="field-label">Length <span class="unit">m</span></span>
+          <input type="number" step="0.1" class="length" value="10" />
+        </label>
+        <label class="field">
+          <span class="field-label">Width <span class="unit">m</span></span>
+          <input type="number" step="0.1" class="width" value="0.6" />
+        </label>
+        <label class="field">
+          <span class="field-label">Depth <span class="unit">m</span></span>
+          <input type="number" step="0.1" class="depth" value="1.0" />
+        </label>
+      </div>
+      <div class="item-info"></div>
+      <details>
+        <summary>Rates for this item</summary>
+        <div class="rates-grid">
+          <label class="field">
+            <span class="field-label">Labour rate <span class="unit">£/day</span></span>
+            <input type="number" class="labourRate" value="220" />
+          </label>
+          <label class="field">
+            <span class="field-label">Labour days</span>
+            <input type="number" step="0.5" class="labourDays" value="2" />
+          </label>
+          <label class="field">
+            <span class="field-label">Plant hire <span class="unit">£/day</span></span>
+            <input type="number" class="plantRate" value="180" />
+          </label>
+          <label class="field">
+            <span class="field-label">Plant days</span>
+            <input type="number" step="0.5" class="plantDays" value="2" />
+          </label>
+          <label class="field">
+            <span class="field-label">Muck-away <span class="unit">£/load</span></span>
+            <input type="number" class="muckAwayLoad" value="140" />
+          </label>
+          <label class="field">
+            <span class="field-label">Aggregate <span class="unit">£/tonne</span></span>
+            <input type="number" class="aggTonnePrice" value="28" />
+          </label>
+        </div>
+      </details>
     </div>
-    <div class="row3">
+
+    <div class="linear-fields" hidden>
       <label class="field">
-        <span class="field-label">Length <span class="unit">m</span></span>
-        <input type="number" step="0.1" class="length" value="10" />
+        <span class="field-label">Description</span>
+        <input type="text" class="lin-desc" placeholder="e.g. Timber fence, rear boundary" />
       </label>
-      <label class="field">
-        <span class="field-label">Width <span class="unit">m</span></span>
-        <input type="number" step="0.1" class="width" value="0.6" />
-      </label>
-      <label class="field">
-        <span class="field-label">Depth <span class="unit">m</span></span>
-        <input type="number" step="0.1" class="depth" value="1.0" />
-      </label>
-    </div>
-    <div class="item-info"></div>
-    <details>
-      <summary>Rates for this item</summary>
-      <div class="rates-grid">
+      <div class="row3">
+        <label class="field">
+          <span class="field-label">Length <span class="unit">m</span></span>
+          <input type="number" step="0.5" class="lin-length" value="10" />
+        </label>
+        <label class="field">
+          <span class="field-label">Materials <span class="unit">£/m</span></span>
+          <input type="number" class="lin-materialRate" value="25" />
+        </label>
         <label class="field">
           <span class="field-label">Labour rate <span class="unit">£/day</span></span>
-          <input type="number" class="labourRate" value="220" />
+          <input type="number" class="lin-labourRate" value="220" />
+        </label>
+      </div>
+      <label class="field">
+        <span class="field-label">Labour days</span>
+        <input type="number" step="0.5" class="lin-labourDays" value="1" />
+      </label>
+    </div>
+
+    <div class="area-fields" hidden>
+      <label class="field">
+        <span class="field-label">Description</span>
+        <input type="text" class="area-desc" placeholder="e.g. Block paving, front driveway" />
+      </label>
+      <div class="row3">
+        <label class="field">
+          <span class="field-label">Length <span class="unit">m</span></span>
+          <input type="number" step="0.1" class="area-length" value="6" />
+        </label>
+        <label class="field">
+          <span class="field-label">Width <span class="unit">m</span></span>
+          <input type="number" step="0.1" class="area-width" value="4" />
+        </label>
+        <label class="field">
+          <span class="field-label">Materials <span class="unit">£/m²</span></span>
+          <input type="number" class="area-materialRate" value="40" />
+        </label>
+      </div>
+      <div class="row3">
+        <label class="field">
+          <span class="field-label">Labour rate <span class="unit">£/day</span></span>
+          <input type="number" class="area-labourRate" value="220" />
         </label>
         <label class="field">
           <span class="field-label">Labour days</span>
-          <input type="number" step="0.5" class="labourDays" value="2" />
-        </label>
-        <label class="field">
-          <span class="field-label">Plant hire <span class="unit">£/day</span></span>
-          <input type="number" class="plantRate" value="180" />
-        </label>
-        <label class="field">
-          <span class="field-label">Plant days</span>
-          <input type="number" step="0.5" class="plantDays" value="2" />
-        </label>
-        <label class="field">
-          <span class="field-label">Muck-away <span class="unit">£/load</span></span>
-          <input type="number" class="muckAwayLoad" value="140" />
-        </label>
-        <label class="field">
-          <span class="field-label">Aggregate <span class="unit">£/tonne</span></span>
-          <input type="number" class="aggTonnePrice" value="28" />
+          <input type="number" step="0.5" class="area-labourDays" value="1" />
         </label>
       </div>
-    </details>
+    </div>
+
+    <div class="flat-fields" hidden>
+      <label class="field">
+        <span class="field-label">Description</span>
+        <input type="text" class="flat-desc" placeholder="e.g. Manhole connection, permit fee" />
+      </label>
+      <label class="field">
+        <span class="field-label">Amount <span class="unit">£</span></span>
+        <input type="number" class="flat-amount" value="150" />
+      </label>
+    </div>
   </div>
 </template>
 
@@ -387,6 +468,14 @@
     return { labourRate: 220, plantRate: 180, muckAwayLoad: 140, aggTonnePrice: 28 };
   }
 
+  function togglePricingFields(node) {
+    var type = node.querySelector(".pricing-type").value;
+    node.querySelector(".dig-fields").hidden = type !== "dig";
+    node.querySelector(".linear-fields").hidden = type !== "linear";
+    node.querySelector(".area-fields").hidden = type !== "area";
+    node.querySelector(".flat-fields").hidden = type !== "flat";
+  }
+
   function addItem(rates) {
     rates = rates || getDefaultRates();
     var id = "item-" + (itemCounter++);
@@ -397,9 +486,13 @@
     node.querySelector(".muckAwayLoad").value = rates.muckAwayLoad;
     node.querySelector(".aggTonnePrice").value = rates.aggTonnePrice;
 
-    node.querySelectorAll("input, select").forEach(function (el) {
+    node.querySelectorAll("input, select, textarea").forEach(function (el) {
       el.addEventListener("input", recalcAll);
       el.addEventListener("change", recalcAll);
+    });
+    node.querySelector(".pricing-type").addEventListener("change", function () {
+      togglePricingFields(node);
+      recalcAll();
     });
     node.querySelector(".remove-btn").addEventListener("click", function () {
       if (itemsContainer.children.length > 1) {
@@ -409,10 +502,59 @@
     });
 
     itemsContainer.appendChild(node);
+    togglePricingFields(node);
     recalcAll();
   }
 
   function computeItem(el) {
+    var type = el.querySelector(".pricing-type").value;
+
+    if (type === "linear") {
+      var linDesc = el.querySelector(".lin-desc").value.trim();
+      var linLength = parseFloat(el.querySelector(".lin-length").value) || 0;
+      var linMaterialRate = parseFloat(el.querySelector(".lin-materialRate").value) || 0;
+      var linLabourRate = parseFloat(el.querySelector(".lin-labourRate").value) || 0;
+      var linLabourDays = parseFloat(el.querySelector(".lin-labourDays").value) || 0;
+      var linMaterialsCost = linLength * linMaterialRate;
+      var linLabourCost = linLabourRate * linLabourDays;
+      return {
+        itemLabel: linDesc || "Linear item",
+        detailLabel: linLength.toFixed(1) + "m run",
+        labourCost: linLabourCost, plantCost: 0, muckAwayCost: 0, materialsCost: linMaterialsCost,
+        lineTotal: linLabourCost + linMaterialsCost
+      };
+    }
+
+    if (type === "area") {
+      var areaDesc = el.querySelector(".area-desc").value.trim();
+      var areaLength = parseFloat(el.querySelector(".area-length").value) || 0;
+      var areaWidth = parseFloat(el.querySelector(".area-width").value) || 0;
+      var areaMaterialRate = parseFloat(el.querySelector(".area-materialRate").value) || 0;
+      var areaLabourRate = parseFloat(el.querySelector(".area-labourRate").value) || 0;
+      var areaLabourDays = parseFloat(el.querySelector(".area-labourDays").value) || 0;
+      var areaM2 = areaLength * areaWidth;
+      var areaMaterialsCost = areaM2 * areaMaterialRate;
+      var areaLabourCost = areaLabourRate * areaLabourDays;
+      return {
+        itemLabel: areaDesc || "Area item",
+        detailLabel: areaM2.toFixed(1) + " m²",
+        labourCost: areaLabourCost, plantCost: 0, muckAwayCost: 0, materialsCost: areaMaterialsCost,
+        lineTotal: areaLabourCost + areaMaterialsCost
+      };
+    }
+
+    if (type === "flat") {
+      var flatDesc = el.querySelector(".flat-desc").value.trim();
+      var flatAmount = parseFloat(el.querySelector(".flat-amount").value) || 0;
+      return {
+        itemLabel: flatDesc || "Flat fee item",
+        detailLabel: "Fixed price",
+        labourCost: 0, plantCost: 0, muckAwayCost: 0, materialsCost: flatAmount,
+        lineTotal: flatAmount
+      };
+    }
+
+    // type === "dig"
     var jobType = el.querySelector(".job-type").value;
     var ground = el.querySelector(".ground").value;
     var length = parseFloat(el.querySelector(".length").value) || 0;
@@ -436,8 +578,8 @@
     var materialsCost = aggTonnage * aggTonnePrice;
 
     return {
-      jobLabel: JOB_LABELS[jobType] || jobType,
-      groundLabel: GROUND_LABELS[ground] || ground,
+      itemLabel: JOB_LABELS[jobType] || jobType,
+      detailLabel: GROUND_LABELS[ground] || ground,
       volume: volume, loadsOut: loadsOut, aggTonnage: aggTonnage,
       labourCost: labourCost, plantCost: plantCost, muckAwayCost: muckAwayCost, materialsCost: materialsCost,
       lineTotal: labourCost + plantCost + muckAwayCost + materialsCost
@@ -467,8 +609,12 @@
       var calc = computeItem(el);
       el.querySelector(".item-label").textContent = "Item " + (itemEls.indexOf(el) + 1);
       el.querySelector(".item-total").textContent = currency(calc.lineTotal);
-      el.querySelector(".item-info").textContent =
-        calc.volume.toFixed(1) + " m³ · " + calc.loadsOut.toFixed(1) + " muck-away loads · " + calc.aggTonnage.toFixed(1) + "t backfill";
+      var infoEl = el.querySelector(".item-info");
+      if (infoEl) {
+        infoEl.textContent = calc.volume !== undefined
+          ? calc.volume.toFixed(1) + " m³ · " + calc.loadsOut.toFixed(1) + " muck-away loads · " + calc.aggTonnage.toFixed(1) + "t backfill"
+          : "";
+      }
       el.querySelector(".remove-btn").style.display = itemEls.length > 1 ? "inline" : "none";
       return calc;
     });
@@ -481,8 +627,8 @@
     document.getElementById("margin-display").textContent = margin + "%";
 
     var linesHtml = results.map(function (r, idx) {
-      return '<div class="docket-line"><span>' + (idx + 1) + ". " + r.jobLabel + '</span><span>' + currency(r.lineTotal) + '</span></div>' +
-             '<div class="docket-line-sub">' + r.groundLabel + '</div>';
+      return '<div class="docket-line"><span>' + (idx + 1) + ". " + r.itemLabel + '</span><span>' + currency(r.lineTotal) + '</span></div>' +
+             '<div class="docket-line-sub">' + r.detailLabel + '</div>';
     }).join("");
     linesHtml += '<div class="docket-subtotal"><span>Subtotal</span><span>' + currency(subtotal) + '</span></div>';
     linesHtml += '<div class="docket-margin"><span>Margin (' + margin + '%)</span><span>' + currency(marginAmount) + '</span></div>';
@@ -507,7 +653,7 @@
     lines.push("");
     results.forEach(function (r, idx) {
       var sellPrice = r.lineTotal * (1 + margin / 100);
-      lines.push((idx + 1) + ". " + r.jobLabel + " (" + r.groundLabel + ") — " + currency(sellPrice));
+      lines.push((idx + 1) + ". " + r.itemLabel + " (" + r.detailLabel + ") — " + currency(sellPrice));
     });
     lines.push("");
     lines.push("TOTAL: " + currency(total));
@@ -537,7 +683,7 @@
     var itemRows = results.map(function (r, idx) {
       var sellPrice = r.lineTotal * (1 + margin / 100);
       return '<div style="display:flex;justify-content:space-between;padding:6px 0;">' +
-        '<span>' + (idx + 1) + ". " + r.jobLabel + " — " + r.groundLabel + '</span>' +
+        '<span>' + (idx + 1) + ". " + r.itemLabel + " — " + r.detailLabel + '</span>' +
         '<span>' + currency(sellPrice) + '</span></div>';
     }).join("");
 
@@ -604,7 +750,9 @@
     var header = "Reference,Date,Company,Client,Items,Total\n";
     var body = list.map(function (q, idx) {
       var ref = "Q-" + String(list.length - idx).padStart(4, "0");
-      var itemSummary = (q.items || []).map(function (it) { return JOB_LABELS[it.jobType] || it.jobType; }).join("; ");
+      var itemSummary = (q.items || []).map(function (it) {
+        return it.pricingType === "dig" ? (JOB_LABELS[it.jobType] || it.jobType) : (it.description || it.pricingType);
+      }).join("; ");
       return [ref, new Date(q.date).toLocaleDateString("en-GB"), q.company, q.client, itemSummary, q.total.toFixed(2)]
         .map(function (v) { return '"' + String(v || "").replace(/"/g, '""') + '"'; }).join(",");
     }).join("\n");
@@ -613,7 +761,37 @@
 
   function collectItemsData() {
     return Array.prototype.slice.call(itemsContainer.children).map(function (el) {
+      var type = el.querySelector(".pricing-type").value;
+      if (type === "linear") {
+        return {
+          pricingType: "linear",
+          description: el.querySelector(".lin-desc").value,
+          length: parseFloat(el.querySelector(".lin-length").value) || 0,
+          materialRate: parseFloat(el.querySelector(".lin-materialRate").value) || 0,
+          labourRate: parseFloat(el.querySelector(".lin-labourRate").value) || 0,
+          labourDays: parseFloat(el.querySelector(".lin-labourDays").value) || 0
+        };
+      }
+      if (type === "area") {
+        return {
+          pricingType: "area",
+          description: el.querySelector(".area-desc").value,
+          length: parseFloat(el.querySelector(".area-length").value) || 0,
+          width: parseFloat(el.querySelector(".area-width").value) || 0,
+          materialRate: parseFloat(el.querySelector(".area-materialRate").value) || 0,
+          labourRate: parseFloat(el.querySelector(".area-labourRate").value) || 0,
+          labourDays: parseFloat(el.querySelector(".area-labourDays").value) || 0
+        };
+      }
+      if (type === "flat") {
+        return {
+          pricingType: "flat",
+          description: el.querySelector(".flat-desc").value,
+          amount: parseFloat(el.querySelector(".flat-amount").value) || 0
+        };
+      }
       return {
+        pricingType: "dig",
         jobType: el.querySelector(".job-type").value,
         ground: el.querySelector(".ground").value,
         length: parseFloat(el.querySelector(".length").value) || 0,
@@ -635,25 +813,52 @@
       var id = "item-" + (itemCounter++);
       var node = itemTemplate.content.firstElementChild.cloneNode(true);
       node.dataset.id = id;
-      node.querySelector(".job-type").value = itemData.jobType;
-      node.querySelector(".ground").value = itemData.ground;
-      node.querySelector(".length").value = itemData.length;
-      node.querySelector(".width").value = itemData.width;
-      node.querySelector(".depth").value = itemData.depth;
-      node.querySelector(".labourRate").value = itemData.labourRate;
-      node.querySelector(".labourDays").value = itemData.labourDays;
-      node.querySelector(".plantRate").value = itemData.plantRate;
-      node.querySelector(".plantDays").value = itemData.plantDays;
-      node.querySelector(".muckAwayLoad").value = itemData.muckAwayLoad;
-      node.querySelector(".aggTonnePrice").value = itemData.aggTonnePrice;
-      node.querySelectorAll("input, select").forEach(function (el) {
+      var type = itemData.pricingType || "dig";
+      node.querySelector(".pricing-type").value = type;
+
+      if (type === "linear") {
+        node.querySelector(".lin-desc").value = itemData.description || "";
+        node.querySelector(".lin-length").value = itemData.length;
+        node.querySelector(".lin-materialRate").value = itemData.materialRate;
+        node.querySelector(".lin-labourRate").value = itemData.labourRate;
+        node.querySelector(".lin-labourDays").value = itemData.labourDays;
+      } else if (type === "area") {
+        node.querySelector(".area-desc").value = itemData.description || "";
+        node.querySelector(".area-length").value = itemData.length;
+        node.querySelector(".area-width").value = itemData.width;
+        node.querySelector(".area-materialRate").value = itemData.materialRate;
+        node.querySelector(".area-labourRate").value = itemData.labourRate;
+        node.querySelector(".area-labourDays").value = itemData.labourDays;
+      } else if (type === "flat") {
+        node.querySelector(".flat-desc").value = itemData.description || "";
+        node.querySelector(".flat-amount").value = itemData.amount;
+      } else {
+        node.querySelector(".job-type").value = itemData.jobType;
+        node.querySelector(".ground").value = itemData.ground;
+        node.querySelector(".length").value = itemData.length;
+        node.querySelector(".width").value = itemData.width;
+        node.querySelector(".depth").value = itemData.depth;
+        node.querySelector(".labourRate").value = itemData.labourRate;
+        node.querySelector(".labourDays").value = itemData.labourDays;
+        node.querySelector(".plantRate").value = itemData.plantRate;
+        node.querySelector(".plantDays").value = itemData.plantDays;
+        node.querySelector(".muckAwayLoad").value = itemData.muckAwayLoad;
+        node.querySelector(".aggTonnePrice").value = itemData.aggTonnePrice;
+      }
+
+      node.querySelectorAll("input, select, textarea").forEach(function (el) {
         el.addEventListener("input", recalcAll);
         el.addEventListener("change", recalcAll);
+      });
+      node.querySelector(".pricing-type").addEventListener("change", function () {
+        togglePricingFields(node);
+        recalcAll();
       });
       node.querySelector(".remove-btn").addEventListener("click", function () {
         if (itemsContainer.children.length > 1) { node.remove(); recalcAll(); }
       });
       itemsContainer.appendChild(node);
+      togglePricingFields(node);
     });
     document.getElementById("margin-range").value = q.margin;
     document.getElementById("company").value = q.company || "";
