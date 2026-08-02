@@ -148,7 +148,6 @@
           <span>Total quote</span>
           <span id="total-amount">£0</span>
         </div>
-        <div class="docket-valid" id="valid-until"></div>
 
         <button class="docket-btn primary" id="save-quote-btn">Save this quote</button>
         <a class="docket-btn secondary" id="download-link" download>Download printable quote</a>
@@ -355,11 +354,6 @@
     return "Q-" + String(count).padStart(4, "0");
   }
 
-  function validUntil() {
-    var d = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-    return d.toLocaleDateString("en-GB");
-  }
-
   function recalcAll() {
     var itemEls = Array.prototype.slice.call(itemsContainer.children);
     var results = itemEls.map(function (el) {
@@ -390,7 +384,6 @@
     document.getElementById("total-amount").textContent = currency(total);
     document.getElementById("quote-ref").textContent = "Quote " + quoteRef();
     document.getElementById("quote-date").textContent = new Date().toLocaleDateString("en-GB");
-    document.getElementById("valid-until").textContent = "Valid until " + validUntil();
 
     updateLinks(results, subtotal, marginAmount, total, margin);
   }
@@ -412,8 +405,10 @@
     lines.push("");
     lines.push("TOTAL: " + currency(total));
     lines.push("");
-    if (notes) lines.push("Notes: " + notes);
-    lines.push("Valid until: " + validUntil());
+    if (notes) { lines.push("Notes: " + notes); lines.push(""); }
+    lines.push("Thank you for the opportunity to quote for this work. If you have any questions or would like to discuss anything further, please don't hesitate to get in touch.");
+    lines.push("");
+    lines.push("We look forward to hearing from you.");
     return lines.join("\n");
   }
 
@@ -449,14 +444,17 @@
       ".muted{color:#78716c;font-size:13px;margin-bottom:20px;}" +
       ".divider{border-top:1px dashed #a8a29e;margin:16px 0;}" +
       ".total{display:flex;justify-content:space-between;font-weight:bold;font-size:18px;margin-top:16px;border-top:2px solid #1c1917;padding-top:12px;}" +
-      ".valid{color:#78716c;font-size:12px;margin-top:20px;}" +
+      ".closing{color:#44403c;font-size:13px;margin-top:20px;line-height:1.5;}" +
+      ".print-hint{color:#a8a29e;font-size:11px;margin-top:24px;}" +
       "</style></head><body>" +
       "<h1>Quote " + ref + "</h1>" +
       '<div class="muted">' + new Date().toLocaleDateString("en-GB") + (company ? " · " + company : "") + (client ? " · " + client : "") + '</div>' +
       '<div class="divider"></div>' + itemRows + '<div class="divider"></div>' +
       '<div class="total"><span>Total</span><span>' + currency(total) + '</span></div>' +
-      (notes ? '<div class="valid">Notes: ' + notes + '</div>' : "") +
-      '<div class="valid">Valid until ' + validUntil() + ". Use your browser's Print → Save as PDF from this page.</div>" +
+      (notes ? '<div class="closing">Notes: ' + notes + '</div>' : "") +
+      '<div class="closing">Thank you for the opportunity to quote for this work. If you have any questions or would like to discuss anything further, please don\'t hesitate to get in touch.</div>' +
+      '<div class="closing">We look forward to hearing from you.</div>' +
+      '<div class="print-hint">Use your browser\'s Print → Save as PDF from this page.</div>' +
       "</body></html>";
 
     var downloadLink = document.getElementById("download-link");
