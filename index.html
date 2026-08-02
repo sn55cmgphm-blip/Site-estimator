@@ -406,7 +406,8 @@
     if (client) lines.push("To: " + client);
     lines.push("");
     results.forEach(function (r, idx) {
-      lines.push((idx + 1) + ". " + r.jobLabel + " (" + r.groundLabel + ") — " + currency(r.lineTotal));
+      var sellPrice = r.lineTotal * (1 + margin / 100);
+      lines.push((idx + 1) + ". " + r.jobLabel + " (" + r.groundLabel + ") — " + currency(sellPrice));
     });
     lines.push("");
     lines.push("TOTAL: " + currency(total));
@@ -432,11 +433,10 @@
     document.getElementById("whatsapp-link").href = "https://wa.me/?text=" + encodeURIComponent(text);
 
     var itemRows = results.map(function (r, idx) {
-      return '<div style="margin-bottom:14px;"><div style="font-weight:bold;">' + (idx + 1) + ". " + r.jobLabel + " — " + r.groundLabel + '</div>' +
-        '<div style="display:flex;justify-content:space-between;padding:2px 0;color:#57534e;font-size:13px;"><span>Labour</span><span>' + currency(r.labourCost) + '</span></div>' +
-        '<div style="display:flex;justify-content:space-between;padding:2px 0;color:#57534e;font-size:13px;"><span>Plant hire</span><span>' + currency(r.plantCost) + '</span></div>' +
-        '<div style="display:flex;justify-content:space-between;padding:2px 0;color:#57534e;font-size:13px;"><span>Muck-away</span><span>' + currency(r.muckAwayCost) + '</span></div>' +
-        '<div style="display:flex;justify-content:space-between;padding:2px 0;color:#57534e;font-size:13px;"><span>Materials</span><span>' + currency(r.materialsCost) + '</span></div></div>';
+      var sellPrice = r.lineTotal * (1 + margin / 100);
+      return '<div style="display:flex;justify-content:space-between;padding:6px 0;">' +
+        '<span>' + (idx + 1) + ". " + r.jobLabel + " — " + r.groundLabel + '</span>' +
+        '<span>' + currency(sellPrice) + '</span></div>';
     }).join("");
 
     var company = document.getElementById("company").value;
